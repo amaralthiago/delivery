@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  fullName     String
+  email        String   @unique
+  password     String
+  cpf          String   @unique
+  phone        String
+  street       String
+  number       String
+  complement   String?
+  neighborhood String
+  city         String
+  state        String
+  zipCode      String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  orders    Order[] // relacionamento 1:N com pedidos
+  addresses UserAddress[]
+}
+
+model UserAddress {
+  id           String  @id @default(uuid())
+  userId       String
+  user         User    @relation(fields: [userId], references: [id])
+  street       String
+  number       String
+  complement   String?
+  neighborhood String
+  city         String
+  state        String
+  zipCode      String
+}
+
+model SuppliersProduct {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  price       Float
+  category    String?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItems OrderItem[] // relacionamento com OrderItem
+}
+
+model Order {
+  id         String      @id @default(uuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id])
+  supplierId String
+  supplier   Supplier    @relation(fields: [supplierId], references: [id])
+  status     OrderStatus @default(PENDENTE)
+  total      Float
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  items           OrderItem[]
+  paymentMethods  PaymentMethod[]
+  deliveryOptions DeliveryOption[]
+}
+
+enum OrderStatus {
+  PENDENTE
+  CONFIRMADO
+  ENTREGUE
+  CANCELADO
+}
+
+model OrderItem {
+  id        String           @id @default(uuid())
+  orderId   String
+  order     Order            @relation(fields: [orderId], references: [id])
+  productId String
+  product   SuppliersProduct @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+}
+
+model Supplier {
+  id           String  @id @default(uuid())
+  name         String
+  street       String
+  number       String
+  neighborhood String
+  city         String
+  state        String
+  phone        String
+  logoUrl      String?
+
+  paymentMethods  PaymentMethod[]
+  deliveryOptions DeliveryOption[]
+  businessHours   BusinessHour[]
+  orders          Order[]
+}
+
+model PaymentMethod {
+  id         String   @id @default(uuid())
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  supplierId String
+
+  type      PaymentType
+  cardType  CardType? // só se for cartão
+  cardBrand CardBrand? // só se for cartão
+  orders    Order[]
+}
+
+enum PaymentType {
+  CASH
+  PIX
+  CARD
+}
+
+enum CardType {
+  DEBIT
+  CREDIT
+}
+
+enum CardBrand {
+  VISA
+  MASTERCARD
+  AMEX
+  ELO
+}
+
+model DeliveryOption {
+  id         String   @id @default(uuid())
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  supplierId String
+
+  type   DeliveryType
+  orders Order[]
+}
+
+enum DeliveryType {
+  PICKUP
+  DELIVERY
+}
+
+model BusinessHour {
+  id         String   @id @default(uuid())
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  supplierId String
+
+  dayOfWeek DayOfWeek
+  openTime  String // formato "08:00"
+  closeTime String // formato "18:00"
+}
+
+enum DayOfWeek {
+  SUNDAY
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+}
